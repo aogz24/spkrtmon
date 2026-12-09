@@ -11,7 +11,18 @@ export default function Home(){
  const [data,setData]=useState<{progress:R[],sls:R[]}>({progress:[],sls:[]});
  const [view,setView]=useState("sls"),[q,setQ]=useState(""),[k,setK]=useState(""),[st,setSt]=useState(""),[pet,setPet]=useState("");
  const [page,setPage]=useState(1),[size,setSize]=useState(10),[sort,setSort]=useState("kode_wilayah"),[dir,setDir]=useState<"asc"|"desc">("asc"),[loading,setLoading]=useState(true),[updated,setUpdated]=useState("");
- async function load(){setLoading(true);try{const res=await fetch("/api/data",{cache:"no-store"});const d=await res.json();if(!res.ok)throw Error(d.error);setData(d);setUpdated(new Date().toLocaleString("id-ID"));}catch(e){console.error(e);alert("Gagal memuat data. Periksa koneksi Supabase.");}finally{setLoading(false)}}
+ async function load(){setLoading(true);try{const res=await fetch("/api/data",{cache:"no-store"});const d=await res.json();if(!res.ok)throw Error(d.error);setData(d);setUpdated(
+      new Date().toLocaleString("id-ID", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "Asia/Jakarta"
+      })
+    );}catch(e){console.error(e);alert("Gagal memuat data. Periksa koneksi Supabase.");}finally{setLoading(false)}}
  useEffect(()=>{load()},[]);
  const sls=useMemo(()=>{const map=new Map<string,R>();for(const s of data.sls){const rows=data.progress.filter(p=>String(p.region_code)===String(s.kode_wilayah));map.set(String(s.kode_wilayah),{...s,...kecOf(s.kode_wilayah),...sum(rows),petugas:rows.length})}for(const code of new Set(data.progress.map(p=>String(p.region_code))))if(!map.has(code)){const rows=data.progress.filter(p=>String(p.region_code)===code);map.set(code,{kode_wilayah:code,nama_sls:"SLS "+code,...kecOf(code),...sum(rows),petugas:rows.length})}return [...map.values()]},[data]);
  const kecRows=useMemo(()=>{const m=new Map<string,R>();for(const s of sls){const c=s.kecamatan_code||"000";if(!m.has(c))m.set(c,{kecamatan_code:c,kecamatan_name:s.kecamatan_name,...sum([]),jumlah_sls:0,petugas:0});const x=m.get(c)!;for(const f of ["total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"])x[f]+=num(s,f);x.jumlah_sls++;x.petugas+=num(s,"petugas")}return [...m.values()]},[sls]);
