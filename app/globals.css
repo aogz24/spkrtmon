@@ -6,3 +6,15 @@
 @media print{.hero .actions,.tabs,.filters,.pager{display:none!important}.app{background:#fff}.workspace{margin:0;border:0}.scroll{overflow:visible}table{min-width:0;font-size:8px}td,th{padding:6px}.stats{grid-template-columns:repeat(5,1fr)}}
 
 .admin{min-height:100vh;display:grid;place-items:center;padding:22px}.adminbox{width:min(520px,100%);background:#fff;padding:28px;border:1px solid #f0ddc8;border-radius:14px;box-shadow:0 12px 40px #a94a1515}.adminbox h1{margin:18px 0 4px}.adminbox p,.back{color:#8b7765;font-size:12px}.back{color:#df5a0b}.form{display:grid;gap:14px;margin-top:22px}.form label{display:grid;gap:6px;font-size:12px;font-weight:650}.form input{padding:10px;border:1px solid #e8d9ca;border-radius:8px}.form small{font-size:11px;color:#8b7765}.message,.success{font-size:12px;background:#fff0df;color:#92501c;padding:11px;border-radius:8px;margin-top:15px}.success{background:#e8f7f0;color:#16865b}
+.brandmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.brandmark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

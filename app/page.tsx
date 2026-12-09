@@ -30,7 +30,9 @@ export default function Home(){
  const options=Object.values(kec).sort();
  const pctApprove=pct(total.completed_by_pengawas,total.total);
  return <main className="app" id="dashboard">
-  <header className="hero"><div className="brandmark">S</div><div className="brand"><h1>MONITORING SPKRT</h1><p>MONITORING PENDATAAN · KAPUAS HULU · KODE 6108</p></div><div className="sync"><span className="dot"/> {updated?`Sinkronisasi: ${updated}`:"Menyiapkan data..."}</div><div className="actions"><button onClick={()=>window.print()}>▤ Export PDF</button><button onClick={exportExcel} className="excel">↓ Export Excel</button><a href="/admin">Admin</a></div></header>
+  <header className="hero"><div className="brandmark">
+  <img src="/logo.png" alt="Logo" />
+</div><div className="brand"><h1>MONITORING SPKRT</h1><p>MONITORING Pemutakhiran · KAPUAS HULU </p></div><div className="sync"><span className="dot"/> {updated?`Sinkronisasi: ${updated}`:"Menyiapkan data..."}</div><div className="actions"><button onClick={()=>window.print()}>▤ Export PDF</button><button onClick={exportExcel} className="excel">↓ Export Excel</button><a href="/admin">Admin</a></div></header>
   <section className="stats">
    <article><label>Beban SLS</label><strong>{fmt(totalSls)}</strong><small>Wilayah terdaftar</small></article>
    <article><label>Total Assignment</label><strong>{fmt(total.total)}</strong><small>Target pendataan</small></article>
