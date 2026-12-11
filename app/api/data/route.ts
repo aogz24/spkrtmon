@@ -9,15 +9,21 @@ export async function GET() {
   try {
     const db = supabaseAdmin();
 
-    const [p, s] = await Promise.all([
-      db.from("monitoring_progress")
-        .select("username,email,role_name,region_code,total,open,draft,submitted_by_pencacah,completed_by_pengawas,rejected_by_pengawas,updated_at")
-        .order("username"),
+    const [p, s, eligible] = await Promise.all([
+  db.from("monitoring_progress")
+    .select(`
+      username,email,role_name,region_code,total,open,draft,
+      submitted_by_pencacah,completed_by_pengawas,
+      rejected_by_pengawas,updated_at
+    `)
+    .order("username"),
 
-      db.from("wilayah_sls")
-        .select("kode_wilayah,nama_sls,kecamatan_code,kecamatan_name")
-        .order("kode_wilayah")
-    ]);
+  db.from("wilayah_sls")
+    .select("kode_wilayah,nama_sls,kecamatan_code,kecamatan_name")
+    .order("kode_wilayah"),
+
+  getAllEligible(db),
+]);
 
     if (p.error) throw p.error;
     if (s.error) throw s.error;
@@ -52,17 +58,16 @@ export async function GET() {
       : null;
 
     return NextResponse.json(
-      {
-        progress,
-        sls: s.data || [],
-        last_updated
-      },
-      {
-        headers: {
-          "Cache-Control": "no-store"
-        }
-      }
-    );
+  {
+    progress,
+    sls: s.data || [],
+    eligible,
+    last_updated,
+  },
+  {
+    headers: { "Cache-Control": "no-store" },
+  }
+);
 
   } catch (e: any) {
     return NextResponse.json(
@@ -70,4 +75,46 @@ export async function GET() {
       { status: 500 }
     );
   }
+}
+
+async function getAllEligible(db: ReturnType<typeof supabaseAdmin>) {
+  const pageSize = 1000;
+  let from = 0;
+  let allRows: any[] = [];
+
+  while (true) {
+    const to = from + pageSize - 1;
+
+    const { data, error } = await db
+      .from("monitoring_eligible")
+      .select(`
+        eligible_key,
+        kab_kota,
+        kecamatan,
+        desa_kelurahan,
+        kode_sls,
+        sls,
+        nks,
+        no_urut_keluarga,
+        no_urut_rt,
+        nama_krt,
+        alamat,
+        progres,
+        hasil_identifikasi,
+        updated_at
+      `)
+      .order("kode_sls")
+      .range(from, to);
+
+    if (error) throw error;
+
+    const rows = data || [];
+    allRows = allRows.concat(rows);
+
+    if (rows.length < pageSize) break;
+
+    from += pageSize;
+  }
+
+  return allRows;
 }
