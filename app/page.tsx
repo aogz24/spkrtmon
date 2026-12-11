@@ -8,7 +8,7 @@ const pmlBySls:Record<string,string>={
   "6108230002000900": "Elsa Wahyuni",
   "6108070011000600": "Fitri L. Manurung, A.Md",
   "6108160006000100": "Epi Sukmawati",
-  "6108080016000100": "Aknija Satria, Sst",
+  "6108080016000100": "Aknija Satria, SST",
   "6108230008000400": "Ananta Amca Pratama, Sst",
   "6108090002000400": "Salan, Se, M.A.P",
   "6108170002000100": "Merdekawati",
@@ -21,7 +21,7 @@ const pmlBySls:Record<string,string>={
   "6108080003000900": "Ardana Yogo Husodo, S.Tr.Stat",
   "6108230009000100": "Raditya Amanta Putra, S.Tr.Stat",
   "6108030010000100": "Aswi Faizin",
-  "6108020008000600": "Fitrianto Nurma'Arif, S.Tr.Stat",
+  "6108020008000600": "Fitrianto Nurma'arif, S.Tr.Stat",
   "6108050004000100": "Fitri Astuti, A.Md.Kom",
   "6108080004001500": "Ibnu",
   "6108050006000100": "Fitri Astuti, A.Md.Kom",
@@ -38,7 +38,7 @@ const pmlBySls:Record<string,string>={
   "6108080002000200": "Meisy Putri",
   "6108080007000200": "Nur Wafa Anisah",
   "6108050008000500": "Hesti Novyantie",
-  "6108020008000200": "Fitrianto Nurma'Arif, S.Tr.Stat",
+  "6108020008000200": "Fitrianto Nurma'arif, S.Tr.Stat",
   "6108080004000101": "Nur Wafa Anisah",
   "6108210008000600": "Yanto",
   "6108160013000500": "Epi Sukmawati",
@@ -121,11 +121,27 @@ async function load() {
   }
 }
 
+ function properCaseName(value: string) {
+  return (value || "")
+    .trim()
+    .toLocaleLowerCase("id-ID")
+    .replace(/(^|[\s.'’-])(\p{L})/gu, (_, separator, letter) =>
+      separator + letter.toLocaleUpperCase("id-ID")
+    );
+}
+
  useEffect(()=>{load()},[]);
  const sls=useMemo(()=>{const map=new Map<string,R>();for(const s of data.sls){const rows=data.progress.filter(p=>String(p.region_code)===String(s.kode_wilayah));map.set(String(s.kode_wilayah),{...s,...kecOf(s.kode_wilayah),...sum(rows),petugas:rows.length})}for(const code of new Set(data.progress.map(p=>String(p.region_code))))if(!map.has(code)){const rows=data.progress.filter(p=>String(p.region_code)===code);map.set(code,{kode_wilayah:code,nama_sls:"SLS "+code,...kecOf(code),...sum(rows),petugas:rows.length})}return [...map.values()]},[data]);
  const kecRows=useMemo(()=>{const m=new Map<string,R>();for(const s of sls){const c=s.kecamatan_code||"000";if(!m.has(c))m.set(c,{kecamatan_code:c,kecamatan_name:s.kecamatan_name,...sum([]),jumlah_sls:0,petugas:0});const x=m.get(c)!;for(const f of ["total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"])x[f]+=num(s,f);x.jumlah_sls++;x.petugas+=num(s,"petugas")}return [...m.values()]},[sls]);
  const pmlRows=useMemo(()=>{const m=new Map<string,R>();for(const s of sls){const code=String(s.kode_wilayah);const nama=pmlBySls[code]||"Belum dipetakan";if(!m.has(nama))m.set(nama,{nama_pml:nama,...sum([]),jumlah_sls:0,kode_sls:[],nama_sls:[],kecamatan_name:[]});const x=m.get(nama)!;for(const f of ["total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"])x[f]+=num(s,f);x.jumlah_sls++;x.kode_sls.push(code);x.nama_sls.push(s.nama_sls||("SLS "+code));if(s.kecamatan_name&&!x.kecamatan_name.includes(s.kecamatan_name))x.kecamatan_name.push(s.kecamatan_name);}return [...m.values()]},[sls]);
- const petugas=useMemo(()=>data.progress.map(r=>({...r,display_name:r.display_name||r.username||"Nama belum terdaftar",...kecOf(r.region_code)})),[data]);
+ const petugas = useMemo(() =>
+  data.progress.map(r => ({
+    ...r,
+    display_name: properCaseName(
+      r.display_name || r.username || "Nama belum terdaftar"
+    ),
+    ...kecOf(r.region_code)
+  })), [data]);
  const total=sum(data.progress),totalSls=sls.length;
  let rows:R[]=view==="petugas"?petugas:view==="kecamatan"?kecRows:view==="pml"?pmlRows:sls;
  rows=rows.filter(r=>{const hay=view==="petugas"?`${r.display_name} ${r.region_code}`:view==="kecamatan"?`${r.kecamatan_code} ${r.kecamatan_name}`:view==="pml"?`${r.nama_pml} ${(r.kode_sls||[]).join(" ")} ${(r.nama_sls||[]).join(" ")}`:`${r.kode_wilayah} ${r.nama_sls} ${r.kecamatan_name}`;const search=hay.toLowerCase().includes(q.toLowerCase());const kecOK=!k||(view==="pml"?(r.kecamatan_name||[]).includes(k):r.kecamatan_name===k);const petOK=!pet||r.display_name===pet;const statusOK=!st||(view==="petugas"?statusName(r)===st:(st==="OPEN"?num(r,"open")>0:st==="DRAFT"?num(r,"draft")>0:st==="SUBMITTED"?num(r,"submitted_by_pencacah")>0:st==="COMPLETED"?num(r,"completed_by_pengawas")>0:num(r,"rejected_by_pengawas")>0));return search&&kecOK&&petOK&&statusOK});
