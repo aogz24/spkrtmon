@@ -206,12 +206,16 @@ async function load() {
  const total=sum(data.progress),totalSls=sls.length;
  let rows:R[]=view==="petugas"?petugas:view==="kecamatan"?kecRows:view==="pml"?pmlRows:sls;
  rows=rows.filter(r=>{const hay=view==="petugas"?`${r.display_name} ${r.region_code}`:view==="kecamatan"?`${r.kecamatan_code} ${r.kecamatan_name}`:view==="pml"?`${r.nama_pml} ${(r.kode_sls||[]).join(" ")} ${(r.nama_sls||[]).join(" ")}`:`${r.kode_wilayah} ${r.nama_sls} ${r.kecamatan_name}`;const search=hay.toLowerCase().includes(q.toLowerCase());const kecOK=!k||(view==="pml"?(r.kecamatan_name||[]).includes(k):r.kecamatan_name===k);const petOK=!pet||r.display_name===pet;const statusOK=!st||(view==="petugas"?statusName(r)===st:(st==="OPEN"?num(r,"open")>0:st==="DRAFT"?num(r,"draft")>0:st==="SUBMITTED"?num(r,"submitted_by_pencacah")>0:st==="COMPLETED"?num(r,"completed_by_pengawas")>0:num(r,"rejected_by_pengawas")>0));return search&&kecOK&&petOK&&statusOK});
- const keys=view==="petugas"?["display_name","region_code","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="kecamatan"?["kecamatan_code","kecamatan_name","jumlah_sls","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="pml"?["nama_pml","jumlah_sls","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:["kode_wilayah","nama_sls","kecamatan_code","kecamatan_name","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"];
+ const keys=view==="petugas"?["display_name","region_code","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="kecamatan"?["kecamatan_code","kecamatan_name","jumlah_sls","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="pml"?["nama_pml","jumlah_sls","kode_sls","nama_sls","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:["kode_wilayah","nama_sls","kecamatan_code","kecamatan_name","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"];
  const headers=view==="petugas"?["Nama Petugas","Kode SLS","Kecamatan","Total","Open","Draft","Submit","Approve","Reject"]:view==="kecamatan"?["Kode Kecamatan","Kecamatan","Jumlah SLS","Petugas","Total","Open","Draft","Submit","Approve","Reject"]:view==="pml"?["Nama PML","Jumlah SLS","Kode SLS","Nama Wilayah SLS","Total","Open","Draft","Submit","Approve","Reject"]:["ID SLS","Wilayah","Kode Kecamatan","Kecamatan","Petugas","Total","Open","Draft","Submit","Approve","Reject"];
+
  const sortedRows = useMemo(() => {
   return [...rows].sort((a, b) => {
-    const result = compareValues(a[sort], b[sort], sort);
-
+    // Kolom Kode SLS dan Nama Wilayah SLS pada tabel PML berupa array.
+    // Gabungkan menjadi teks sebelum dibandingkan.
+    const valueA = Array.isArray(a[sort]) ? a[sort].join(", ") : a[sort];
+    const valueB = Array.isArray(b[sort]) ? b[sort].join(", ") : b[sort];
+    const result = compareValues(valueA, valueB, sort);
     return dir === "asc" ? result : -result;
   });
 }, [rows, sort, dir]);
@@ -219,6 +223,8 @@ async function load() {
   1,
   Math.ceil(sortedRows.length / size)
 );
+
+
 
 const shown = sortedRows.slice(
   (page - 1) * size,
@@ -231,6 +237,7 @@ const shown = sortedRows.slice(
  const options=Object.values(kec).sort();
  const pctApprove=pct(total.completed_by_pengawas,total.total);
  const statusBars=[{key:"open",label:"Open",color:"#f59e0b"},{key:"draft",label:"Draft",color:"#eab308"},{key:"submitted_by_pencacah",label:"Submit",color:"#3b82f6"},{key:"completed_by_pengawas",label:"Approve",color:"#22c55e"},{key:"rejected_by_pengawas",label:"Reject",color:"#ef4444"}];
+ 
  const pmlChartRows = view === "pml"
   ? [...sortedRows].sort((a, b) => {
       const totalA = toNumber(a.total);
@@ -268,7 +275,7 @@ const shown = sortedRows.slice(
  return <main className="app" id="dashboard">
   <header className="hero"><div className="brandmark">
   <img src="/logo.png" alt="Logo" />
-</div><div className="brand"><h1>MONITORING SPKRT</h1><p>MONITORING Pemutakhiran · KAPUAS HULU </p></div><div className="sync"><span className="dot"/> {updated?`Sinkronisasi: ${updated}`:"Menyiapkan data..."}</div><div className="actions"><button onClick={()=>window.print()}>▤ Export PDF</button><button onClick={exportExcel} className="excel">↓ Export Excel</button><a href="/admin">Admin</a></div></header>
+  </div><div className="brand"><h1>MONITORING SPKRT</h1><p>MONITORING Pemutakhiran · KAPUAS HULU </p></div><div className="sync"><span className="dot"/> {updated?`Sinkronisasi: ${updated}`:"Menyiapkan data..."}</div><div className="actions"><button onClick={()=>window.print()}>▤ Export PDF</button><button onClick={exportExcel} className="excel">↓ Export Excel</button><a href="/admin">Admin</a></div></header>
   <section className="stats">
    <article><label>Beban SLS</label><strong>{fmt(totalSls)}</strong><small>Wilayah terdaftar</small></article>
    <article><label>Total Assignment</label><strong>{fmt(total.total)}</strong><small>Target pendataan</small></article>
