@@ -10,7 +10,7 @@ const pmlBySls:Record<string,string>={
   "6108160006000100": "Epi Sukmawati",
   "6108080016000100": "Aknija Satria, SST",
   "6108230008000400": "Ananta Amca Pratama, Sst",
-  "6108090002000400": "Salan, Se, M.A.P",
+  "6108090002000400": "Salan, SE, M.A.P",
   "6108170002000100": "Merdekawati",
   "6108100003000200": "Heri Sukriadi",
   "6108230003000500": "Anastasia Velanda",
@@ -50,7 +50,7 @@ const pmlBySls:Record<string,string>={
   "6108080002000100": "Aknija Satria, Sst",
   "6108230002002200": "Anastasia Velanda",
   "6108030007000500": "Andi Mulia",
-  "6108080001000400": "Salan, Se, M.A.P",
+  "6108080001000400": "Salan, SE, M.A.P",
   "6108120002000200": "Syarif Iqbal Fajar Al Kadri, Se",
   "6108040013000200": "Chaeroel Soerya Mona, A.Md",
   "6108080004000600": "Ardana Yogo Husodo, S.Tr.Stat",
@@ -73,6 +73,67 @@ const pmlBySls:Record<string,string>={
   "6108110011000200": "Nurini",
   "6108170010000400": "Merdekawati"
 };
+
+const numericKeys = new Set([
+  "total",
+  "open",
+  "draft",
+  "submitted_by_pencacah",
+  "completed_by_pengawas",
+  "rejected_by_pengawas",
+  "jumlah_sls",
+  "petugas"
+]);
+
+function toNumber(value: any): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  if (value === null || value === undefined || value === "") {
+    return 0;
+  }
+
+  const n = Number(String(value).trim());
+
+  return Number.isFinite(n) ? n : 0;
+}
+
+function compareValues(a: any, b: any, key: string): number {
+  const av = a ?? "";
+  const bv = b ?? "";
+
+  // Sorting angka
+  if (numericKeys.has(key)) {
+    return toNumber(av) - toNumber(bv);
+  }
+
+  // Sorting kode wilayah
+  if (
+    key === "kode_wilayah" ||
+    key === "region_code" ||
+    key === "kecamatan_code"
+  ) {
+    return String(av).localeCompare(
+      String(bv),
+      "en",
+      { numeric: true }
+    );
+  }
+
+  // Sorting nama dan teks
+  return String(av)
+    .trim()
+    .localeCompare(
+      String(bv).trim(),
+      "id",
+      {
+        numeric: true,
+        sensitivity: "base"
+      }
+    );
+}
+
 const kec:Record<string,string>={"010":"SILAT HILIR","020":"SILAT HULU","030":"HULU GURUNG","040":"BUNUT HULU","050":"MENTEBAH","060":"BIKA","070":"KALIS","080":"PUTUSSIBAU SELATAN","090":"EMBALOH HILIR","100":"BUNUT HILIR","110":"BOYAN TANJUNG","120":"PENGKADAN","130":"JONGKONG","140":"SELIMBAU","150":"SUHAID","160":"SEBERUANG","170":"SEMITAU","210":"BATANG LUPAR","220":"EMBALOH HULU","230":"PUTUSSIBAU UTARA"};
 const num=(r:R,k:string)=>Number(r?.[k]||0),fmt=(v:number)=>v.toLocaleString("id-ID"),pct=(a:number,b:number)=>b?Math.round(a/b*100):0;
 const kecOf=(code:any)=>{const s=String(code||"");const c=s.startsWith("6108")?s.slice(4,7):"";return {kecamatan_code:c,kecamatan_name:kec[c]||"Belum dipetakan"}};
@@ -147,8 +208,22 @@ async function load() {
  rows=rows.filter(r=>{const hay=view==="petugas"?`${r.display_name} ${r.region_code}`:view==="kecamatan"?`${r.kecamatan_code} ${r.kecamatan_name}`:view==="pml"?`${r.nama_pml} ${(r.kode_sls||[]).join(" ")} ${(r.nama_sls||[]).join(" ")}`:`${r.kode_wilayah} ${r.nama_sls} ${r.kecamatan_name}`;const search=hay.toLowerCase().includes(q.toLowerCase());const kecOK=!k||(view==="pml"?(r.kecamatan_name||[]).includes(k):r.kecamatan_name===k);const petOK=!pet||r.display_name===pet;const statusOK=!st||(view==="petugas"?statusName(r)===st:(st==="OPEN"?num(r,"open")>0:st==="DRAFT"?num(r,"draft")>0:st==="SUBMITTED"?num(r,"submitted_by_pencacah")>0:st==="COMPLETED"?num(r,"completed_by_pengawas")>0:num(r,"rejected_by_pengawas")>0));return search&&kecOK&&petOK&&statusOK});
  const keys=view==="petugas"?["display_name","region_code","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="kecamatan"?["kecamatan_code","kecamatan_name","jumlah_sls","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="pml"?["nama_pml","jumlah_sls","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:["kode_wilayah","nama_sls","kecamatan_code","kecamatan_name","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"];
  const headers=view==="petugas"?["Nama Petugas","Kode SLS","Kecamatan","Total","Open","Draft","Submit","Approve","Reject"]:view==="kecamatan"?["Kode Kecamatan","Kecamatan","Jumlah SLS","Petugas","Total","Open","Draft","Submit","Approve","Reject"]:view==="pml"?["Nama PML","Jumlah SLS","Kode SLS","Nama Wilayah SLS","Total","Open","Draft","Submit","Approve","Reject"]:["ID SLS","Wilayah","Kode Kecamatan","Kecamatan","Petugas","Total","Open","Draft","Submit","Approve","Reject"];
- rows=[...rows].sort((a,b)=>{const av=a[sort]??"",bv=b[sort]??"";const c=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),"id");return dir==="asc"?c:-c});
- const pages=Math.max(1,Math.ceil(rows.length/size)),shown=rows.slice((page-1)*size,page*size);
+ const sortedRows = useMemo(() => {
+  return [...rows].sort((a, b) => {
+    const result = compareValues(a[sort], b[sort], sort);
+
+    return dir === "asc" ? result : -result;
+  });
+}, [rows, sort, dir]);
+ const pages = Math.max(
+  1,
+  Math.ceil(sortedRows.length / size)
+);
+
+const shown = sortedRows.slice(
+  (page - 1) * size,
+  page * size
+);
  function change(v:string){setView(v);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(v==="sls"?"kode_wilayah":v==="kecamatan"?"kecamatan_code":v==="pml"?"completed_by_pengawas":"display_name");setDir(v==="pml"?"desc":"asc")}
  function sortBy(key:string){setDir(sort===key?(dir==="asc"?"desc":"asc"):"asc");setSort(key);setPage(1)}
  function reset(){setQ("");setK("");setSt("");setPet("");setPage(1)}
@@ -156,7 +231,40 @@ async function load() {
  const options=Object.values(kec).sort();
  const pctApprove=pct(total.completed_by_pengawas,total.total);
  const statusBars=[{key:"open",label:"Open",color:"#f59e0b"},{key:"draft",label:"Draft",color:"#eab308"},{key:"submitted_by_pencacah",label:"Submit",color:"#3b82f6"},{key:"completed_by_pengawas",label:"Approve",color:"#22c55e"},{key:"rejected_by_pengawas",label:"Reject",color:"#ef4444"}];
- const pmlChartRows=view==="pml"?[...(rows as R[])].sort((a,b)=>num(b,"completed_by_pengawas")-num(a,"completed_by_pengawas")):[];
+ const pmlChartRows = view === "pml"
+  ? [...sortedRows].sort((a, b) => {
+      const totalA = toNumber(a.total);
+      const totalB = toNumber(b.total);
+
+      const statuses = [
+        "completed_by_pengawas",
+        "rejected_by_pengawas",
+        "submitted_by_pencacah",
+        "draft",
+        "open"
+      ];
+
+      for (const key of statuses) {
+        const pctA = totalA
+          ? (toNumber(a[key]) / totalA) * 100
+          : 0;
+
+        const pctB = totalB
+          ? (toNumber(b[key]) / totalB) * 100
+          : 0;
+
+        if (pctA !== pctB) {
+          return pctB - pctA;
+        }
+      }
+
+      return String(a.nama_pml || "").localeCompare(
+        String(b.nama_pml || ""),
+        "id",
+        { sensitivity: "base" }
+      );
+    })
+  : [];
  return <main className="app" id="dashboard">
   <header className="hero"><div className="brandmark">
   <img src="/logo.png" alt="Logo" />
