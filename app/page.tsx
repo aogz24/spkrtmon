@@ -2,6 +2,77 @@
 import {useEffect,useMemo,useState} from "react";
 import * as XLSX from "xlsx";
 type R=Record<string,any>;
+const pmlBySls:Record<string,string>={
+  "6108030008000100": "Andi Mulia",
+  "6108220010000500": "Lambertha Gunda Libra Sari, S.Sos, M.A.P",
+  "6108230002000900": "Elsa Wahyuni",
+  "6108070011000600": "Fitri L. Manurung, A.Md",
+  "6108160006000100": "Epi Sukmawati",
+  "6108080016000100": "Aknija Satria, Sst",
+  "6108230008000400": "Ananta Amca Pratama, Sst",
+  "6108090002000400": "Salan, Se, M.A.P",
+  "6108170002000100": "Merdekawati",
+  "6108100003000200": "Heri Sukriadi",
+  "6108230003000500": "Anastasia Velanda",
+  "6108080009000300": "Mohammad Ikhwanuddin, S.Tr.Stat",
+  "6108230008000500": "Ananta Amca Pratama, Sst",
+  "6108110007000600": "Agus Riyanto, S.Tr.Stat",
+  "6108100003000400": "Heri Sukriadi",
+  "6108080003000900": "Ardana Yogo Husodo, S.Tr.Stat",
+  "6108230009000100": "Raditya Amanta Putra, S.Tr.Stat",
+  "6108030010000100": "Aswi Faizin",
+  "6108020008000600": "Fitrianto Nurma'Arif, S.Tr.Stat",
+  "6108050004000100": "Fitri Astuti, A.Md.Kom",
+  "6108080004001500": "Ibnu",
+  "6108050006000100": "Fitri Astuti, A.Md.Kom",
+  "6108080002000300": "Meisy Putri",
+  "6108050005000500": "Hesti Novyantie",
+  "6108230011000300": "Endang Kusmeningsih",
+  "6108150005000100": "Julkipli, S.M",
+  "6108140008000100": "Fayadh Abiyyi, S.Tr.Stat",
+  "6108220007000200": "Lambertha Gunda Libra Sari, S.Sos, M.A.P",
+  "6108060005000400": "Fitri L. Manurung, A.Md",
+  "6108110016000100": "Agus Riyanto, S.Tr.Stat",
+  "6108030010000200": "Aswi Faizin",
+  "6108230001001600": "Devica Intan Setyorini, S.Tr.Stat",
+  "6108080002000200": "Meisy Putri",
+  "6108080007000200": "Nur Wafa Anisah",
+  "6108050008000500": "Hesti Novyantie",
+  "6108020008000200": "Fitrianto Nurma'Arif, S.Tr.Stat",
+  "6108080004000101": "Nur Wafa Anisah",
+  "6108210008000600": "Yanto",
+  "6108160013000500": "Epi Sukmawati",
+  "6108220004000500": "Pradono Girsang, Se, M.Se",
+  "6108160007000200": "Dewi Pratiwi, S.E",
+  "6108230005000500": "M. Reza Saputra",
+  "6108230016000400": "M. Reza Saputra",
+  "6108120011000600": "Syarif Iqbal Fajar Al Kadri, Se",
+  "6108080002000100": "Aknija Satria, Sst",
+  "6108230002002200": "Anastasia Velanda",
+  "6108030007000500": "Andi Mulia",
+  "6108080001000400": "Salan, Se, M.A.P",
+  "6108120002000200": "Syarif Iqbal Fajar Al Kadri, Se",
+  "6108040013000200": "Chaeroel Soerya Mona, A.Md",
+  "6108080004000600": "Ardana Yogo Husodo, S.Tr.Stat",
+  "6108150004000200": "Julkipli, S.M",
+  "6108010002000400": "Onesimus Jandri Sitohang, A.Md.Stat",
+  "6108160003000100": "Dewi Pratiwi, S.E",
+  "6108110005000400": "Nurini",
+  "6108010005000400": "Onesimus Jandri Sitohang, A.Md.Stat",
+  "6108040013000500": "Chaeroel Soerya Mona, A.Md",
+  "6108230001000800": "Devica Intan Setyorini, S.Tr.Stat",
+  "6108230002001600": "Elsa Wahyuni",
+  "6108140008000600": "Fayadh Abiyyi, S.Tr.Stat",
+  "6108070007000100": "Henny Sulasmi Patra",
+  "6108070010000200": "Henny Sulasmi Patra",
+  "6108130004000200": "Raditya Amanta Putra, S.Tr.Stat",
+  "6108210008000100": "Yanto",
+  "6108210002000600": "Mohammad Ikhwanuddin, S.Tr.Stat",
+  "6108230007000100": "Endang Kusmeningsih",
+  "6108220003000100": "Pradono Girsang, Se, M.Se",
+  "6108110011000200": "Nurini",
+  "6108170010000400": "Merdekawati"
+};
 const kec:Record<string,string>={"010":"SILAT HILIR","020":"SILAT HULU","030":"HULU GURUNG","040":"BUNUT HULU","050":"MENTEBAH","060":"BIKA","070":"KALIS","080":"PUTUSSIBAU SELATAN","090":"EMBALOH HILIR","100":"BUNUT HILIR","110":"BOYAN TANJUNG","120":"PENGKADAN","130":"JONGKONG","140":"SELIMBAU","150":"SUHAID","160":"SEBERUANG","170":"SEMITAU","210":"BATANG LUPAR","220":"EMBALOH HULU","230":"PUTUSSIBAU UTARA"};
 const num=(r:R,k:string)=>Number(r?.[k]||0),fmt=(v:number)=>v.toLocaleString("id-ID"),pct=(a:number,b:number)=>b?Math.round(a/b*100):0;
 const kecOf=(code:any)=>{const s=String(code||"");const c=s.startsWith("6108")?s.slice(4,7):"";return {kecamatan_code:c,kecamatan_name:kec[c]||"Belum dipetakan"}};
@@ -11,6 +82,7 @@ export default function Home(){
  const [data,setData]=useState<{progress:R[],sls:R[]}>({progress:[],sls:[]});
  const [view,setView]=useState("sls"),[q,setQ]=useState(""),[k,setK]=useState(""),[st,setSt]=useState(""),[pet,setPet]=useState("");
  const [page,setPage]=useState(1),[size,setSize]=useState(10),[sort,setSort]=useState("kode_wilayah"),[dir,setDir]=useState<"asc"|"desc">("asc"),[loading,setLoading]=useState(true),[updated,setUpdated]=useState("");
+ const [pmlDisplay,setPmlDisplay]=useState<"chart"|"table">("chart");
  
 async function load() {
   setLoading(true);
@@ -52,20 +124,23 @@ async function load() {
  useEffect(()=>{load()},[]);
  const sls=useMemo(()=>{const map=new Map<string,R>();for(const s of data.sls){const rows=data.progress.filter(p=>String(p.region_code)===String(s.kode_wilayah));map.set(String(s.kode_wilayah),{...s,...kecOf(s.kode_wilayah),...sum(rows),petugas:rows.length})}for(const code of new Set(data.progress.map(p=>String(p.region_code))))if(!map.has(code)){const rows=data.progress.filter(p=>String(p.region_code)===code);map.set(code,{kode_wilayah:code,nama_sls:"SLS "+code,...kecOf(code),...sum(rows),petugas:rows.length})}return [...map.values()]},[data]);
  const kecRows=useMemo(()=>{const m=new Map<string,R>();for(const s of sls){const c=s.kecamatan_code||"000";if(!m.has(c))m.set(c,{kecamatan_code:c,kecamatan_name:s.kecamatan_name,...sum([]),jumlah_sls:0,petugas:0});const x=m.get(c)!;for(const f of ["total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"])x[f]+=num(s,f);x.jumlah_sls++;x.petugas+=num(s,"petugas")}return [...m.values()]},[sls]);
+ const pmlRows=useMemo(()=>{const m=new Map<string,R>();for(const s of sls){const code=String(s.kode_wilayah);const nama=pmlBySls[code]||"Belum dipetakan";if(!m.has(nama))m.set(nama,{nama_pml:nama,...sum([]),jumlah_sls:0,kode_sls:[],nama_sls:[],kecamatan_name:[]});const x=m.get(nama)!;for(const f of ["total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"])x[f]+=num(s,f);x.jumlah_sls++;x.kode_sls.push(code);x.nama_sls.push(s.nama_sls||("SLS "+code));if(s.kecamatan_name&&!x.kecamatan_name.includes(s.kecamatan_name))x.kecamatan_name.push(s.kecamatan_name);}return [...m.values()]},[sls]);
  const petugas=useMemo(()=>data.progress.map(r=>({...r,display_name:r.display_name||r.username||"Nama belum terdaftar",...kecOf(r.region_code)})),[data]);
  const total=sum(data.progress),totalSls=sls.length;
- let rows:R[]=view==="petugas"?petugas:view==="kecamatan"?kecRows:sls;
- rows=rows.filter(r=>{const hay=view==="petugas"?`${r.display_name} ${r.region_code}`:view==="kecamatan"?`${r.kecamatan_code} ${r.kecamatan_name}`:`${r.kode_wilayah} ${r.nama_sls} ${r.kecamatan_name}`;const search=hay.toLowerCase().includes(q.toLowerCase());const kecOK=!k||r.kecamatan_name===k;const petOK=!pet||r.display_name===pet;const statusOK=!st||(view==="petugas"?statusName(r)===st:(st==="OPEN"?num(r,"open")>0:st==="DRAFT"?num(r,"draft")>0:st==="SUBMITTED"?num(r,"submitted_by_pencacah")>0:st==="COMPLETED"?num(r,"completed_by_pengawas")>0:num(r,"rejected_by_pengawas")>0));return search&&kecOK&&petOK&&statusOK});
- const keys=view==="petugas"?["display_name","region_code","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="kecamatan"?["kecamatan_code","kecamatan_name","jumlah_sls","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:["kode_wilayah","nama_sls","kecamatan_code","kecamatan_name","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"];
- const headers=view==="petugas"?["Nama Petugas","Kode SLS","Kecamatan","Total","Open","Draft","Submit","Approve","Reject"]:view==="kecamatan"?["Kode Kecamatan","Kecamatan","Jumlah SLS","Petugas","Total","Open","Draft","Submit","Approve","Reject"]:["ID SLS","Wilayah","Kode Kecamatan","Kecamatan","Petugas","Total","Open","Draft","Submit","Approve","Reject"];
+ let rows:R[]=view==="petugas"?petugas:view==="kecamatan"?kecRows:view==="pml"?pmlRows:sls;
+ rows=rows.filter(r=>{const hay=view==="petugas"?`${r.display_name} ${r.region_code}`:view==="kecamatan"?`${r.kecamatan_code} ${r.kecamatan_name}`:view==="pml"?`${r.nama_pml} ${(r.kode_sls||[]).join(" ")} ${(r.nama_sls||[]).join(" ")}`:`${r.kode_wilayah} ${r.nama_sls} ${r.kecamatan_name}`;const search=hay.toLowerCase().includes(q.toLowerCase());const kecOK=!k||(view==="pml"?(r.kecamatan_name||[]).includes(k):r.kecamatan_name===k);const petOK=!pet||r.display_name===pet;const statusOK=!st||(view==="petugas"?statusName(r)===st:(st==="OPEN"?num(r,"open")>0:st==="DRAFT"?num(r,"draft")>0:st==="SUBMITTED"?num(r,"submitted_by_pencacah")>0:st==="COMPLETED"?num(r,"completed_by_pengawas")>0:num(r,"rejected_by_pengawas")>0));return search&&kecOK&&petOK&&statusOK});
+ const keys=view==="petugas"?["display_name","region_code","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="kecamatan"?["kecamatan_code","kecamatan_name","jumlah_sls","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:view==="pml"?["nama_pml","jumlah_sls","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"]:["kode_wilayah","nama_sls","kecamatan_code","kecamatan_name","petugas","total","open","draft","submitted_by_pencacah","completed_by_pengawas","rejected_by_pengawas"];
+ const headers=view==="petugas"?["Nama Petugas","Kode SLS","Kecamatan","Total","Open","Draft","Submit","Approve","Reject"]:view==="kecamatan"?["Kode Kecamatan","Kecamatan","Jumlah SLS","Petugas","Total","Open","Draft","Submit","Approve","Reject"]:view==="pml"?["Nama PML","Jumlah SLS","Kode SLS","Nama Wilayah SLS","Total","Open","Draft","Submit","Approve","Reject"]:["ID SLS","Wilayah","Kode Kecamatan","Kecamatan","Petugas","Total","Open","Draft","Submit","Approve","Reject"];
  rows=[...rows].sort((a,b)=>{const av=a[sort]??"",bv=b[sort]??"";const c=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),"id");return dir==="asc"?c:-c});
  const pages=Math.max(1,Math.ceil(rows.length/size)),shown=rows.slice((page-1)*size,page*size);
- function change(v:string){setView(v);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(v==="sls"?"kode_wilayah":v==="kecamatan"?"kecamatan_code":"display_name")}
+ function change(v:string){setView(v);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(v==="sls"?"kode_wilayah":v==="kecamatan"?"kecamatan_code":v==="pml"?"completed_by_pengawas":"display_name");setDir(v==="pml"?"desc":"asc")}
  function sortBy(key:string){setDir(sort===key?(dir==="asc"?"desc":"asc"):"asc");setSort(key);setPage(1)}
  function reset(){setQ("");setK("");setSt("");setPet("");setPage(1)}
- function exportExcel(){const ws=XLSX.utils.json_to_sheet(rows.map(r=>view==="petugas"?{"Nama Petugas":r.display_name,"Kode SLS":r.region_code,"Kecamatan":r.kecamatan_name,"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:r));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Monitoring");XLSX.writeFile(wb,"monitoring-spkrt.xlsx")}
+ function exportExcel(){const ws=XLSX.utils.json_to_sheet(rows.map(r=>view==="petugas"?{"Nama Petugas":r.display_name,"Kode SLS":r.region_code,"Kecamatan":r.kecamatan_name,"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:view==="pml"?{"Nama PML":r.nama_pml,"Jumlah SLS":r.jumlah_sls,"Kode SLS":(r.kode_sls||[]).join(", "),"Nama SLS":(r.nama_sls||[]).join(", "),"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:r));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Monitoring");XLSX.writeFile(wb,"monitoring-spkrt.xlsx")}
  const options=Object.values(kec).sort();
  const pctApprove=pct(total.completed_by_pengawas,total.total);
+ const statusBars=[{key:"open",label:"Open",color:"#f59e0b"},{key:"draft",label:"Draft",color:"#eab308"},{key:"submitted_by_pencacah",label:"Submit",color:"#3b82f6"},{key:"completed_by_pengawas",label:"Approve",color:"#22c55e"},{key:"rejected_by_pengawas",label:"Reject",color:"#ef4444"}];
+ const pmlChartRows=view==="pml"?[...(rows as R[])].sort((a,b)=>num(b,"completed_by_pengawas")-num(a,"completed_by_pengawas")):[];
  return <main className="app" id="dashboard">
   <header className="hero"><div className="brandmark">
   <img src="/logo.png" alt="Logo" />
@@ -82,9 +157,20 @@ async function load() {
    <article className="green"><label>Total Approve</label><strong>{fmt(total.completed_by_pengawas)} <em>({pctApprove}%)</em></strong><small>Disetujui pengawas</small></article>
   </section>
   <section className="workspace">
-   <nav className="tabs"><button className={view==="sls"?"active":""} onClick={()=>change("sls")}>☷　Monitoring SLS</button><button className={view==="kecamatan"?"active":""} onClick={()=>change("kecamatan")}>⌖　Monitoring Kecamatan</button><button className={view==="petugas"?"active":""} onClick={()=>change("petugas")}>♟　Petugas</button></nav>
+   <nav className="tabs"><button className={view==="sls"?"active":""} onClick={()=>change("sls")}>☷　Monitoring SLS</button><button className={view==="kecamatan"?"active":""} onClick={()=>change("kecamatan")}>⌖　Monitoring Kecamatan</button><button className={view==="petugas"?"active":""} onClick={()=>change("petugas")}>♟　Monitoring Petugas</button><button className={view==="pml"?"active":""} onClick={()=>change("pml")}>▥　Monitoring PML</button></nav>
    <div className="filters"><input value={q} onChange={e=>{setQ(e.target.value);setPage(1)}} placeholder={view==="petugas"?"Cari nama petugas atau kode SLS...":"Cari ID SLS, wilayah, atau kecamatan..."}/><select value={st} onChange={e=>{setSt(e.target.value);setPage(1)}}><option value="">Semua Status</option>{["OPEN","DRAFT","SUBMITTED","COMPLETED","REJECTED"].map(x=><option key={x} value={x}>{x}</option>)}</select><select value={k} onChange={e=>{setK(e.target.value);setPage(1)}}><option value="">Semua Kecamatan</option>{options.map(x=><option key={x}>{x}</option>)}</select>{view==="petugas"&&<select value={pet} onChange={e=>{setPet(e.target.value);setPage(1)}}><option value="">Semua Petugas</option>{[...new Set(petugas.map(x=>x.display_name))].sort().map(x=><option key={x}>{x}</option>)}</select>}<button className="reset" onClick={reset}>↻ Reset Filter</button></div>
-   <div className="tablebox"><div className="tabletitle"><div><h2>{view==="sls"?"Detail SLS":view==="kecamatan"?"Progress Kecamatan":"Daftar Petugas"}</h2><p>Gunakan judul kolom untuk mengurutkan data</p></div><span>{fmt(rows.length)} baris data</span></div><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code}-${i}`}>{view==="petugas"?<><td><b>{r.display_name}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></div>
+   <div className="tablebox"><div className="tabletitle"><div><h2>{view==="sls"?"Detail SLS":view==="kecamatan"?"Progress Kecamatan":view==="pml"?"Progress PML":"Daftar Petugas"}</h2><p>Gunakan judul kolom untuk mengurutkan data</p></div><span>{fmt(rows.length)} baris data</span></div>{view==="pml"&&<div style={{padding:"18px 22px",borderBottom:"1px solid #e5e7eb"}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:14}}>
+  <div><h3 style={{margin:"0 0 4px",fontSize:15}}>Komposisi Status Pekerjaan per PML</h3><p style={{margin:0,fontSize:12,color:"#64748b"}}>Diurutkan berdasarkan jumlah approve tertinggi</p></div>
+  <div style={{display:"flex",gap:6}}><button type="button" onClick={()=>setPmlDisplay("chart")} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #cbd5e1",background:pmlDisplay==="chart"?"#1e293b":"white",color:pmlDisplay==="chart"?"white":"#334155",cursor:"pointer"}}>▥ Bar Chart</button><button type="button" onClick={()=>setPmlDisplay("table")} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #cbd5e1",background:pmlDisplay==="table"?"#1e293b":"white",color:pmlDisplay==="table"?"white":"#334155",cursor:"pointer"}}>☷ Table</button></div>
+ </div>
+  {pmlDisplay==="chart"&&<><div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:14}}>{statusBars.map(s=><span key={s.key} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,color:"#475569"}}><i style={{width:9,height:9,borderRadius:3,background:s.color,display:"inline-block"}}/>{s.label}</span>)}</div>
+ <style>{`@keyframes pmlGrow{from{transform:scaleX(0);opacity:.45}to{transform:scaleX(1);opacity:1}} .pml-segment{transform-origin:left center;animation:pmlGrow .75s cubic-bezier(.2,.75,.25,1) both} .pml-row:hover .pml-track{outline:2px solid #94a3b8;outline-offset:2px}`}</style>
+ <div style={{display:"grid",gap:13}}>{pmlChartRows.map((r:any,i:number)=><div className="pml-row" key={r.nama_pml} style={{display:"grid",gridTemplateColumns:"minmax(125px,190px) 1fr 62px",alignItems:"center",gap:12}}><b style={{fontSize:12,overflowWrap:"anywhere"}}>{r.nama_pml}</b><div className="pml-track" title={statusBars.map(s=>{const n=num(r,s.key);return `${s.label}: ${fmt(n)} (${pct(n,num(r,"total"))}%)`}).join(" | ")} style={{height:24,display:"flex",overflow:"hidden",borderRadius:6,background:"#f1f5f9",cursor:"help"}}>{statusBars.map((s,j)=><div className="pml-segment" key={s.key} style={{width:`${pct(num(r,s.key),num(r,"total"))}%`,background:s.color,minWidth:0,animationDelay:`${i*45+j*35}ms`}}/>)}</div><span style={{fontSize:12,textAlign:"right",fontWeight:700}}>{fmt(num(r,"completed_by_pengawas"))} <small style={{fontWeight:400,color:"#64748b"}}>approve</small></span></div>)}</div>
+ <p style={{fontSize:11,color:"#64748b",margin:"12px 0 0"}}>Arahkan kursor ke batang untuk melihat jumlah dan persentase setiap status.</p>
+ </>}
+ </div>}{(view!=="pml"||pmlDisplay==="table")&&<><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code}-${i}`}>{view==="pml"?<><td><b>{r.nama_pml}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td><span className="code">{(r.kode_sls||[]).join(", ")}</span></td><td>{(r.nama_sls||[]).join(", ")}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="petugas"?<><td><b>{r.display_name}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></>}
+   </div>
   </section>
   <div className="footnote">MONITORING SPKRT · KABUPATEN KAPUAS HULU · DATA DIPERBARUI DARI SUPABASE</div>
  </main>
