@@ -143,6 +143,7 @@ export default function AdminPage() {
           "Alamat",
           "Progres",
           "Hasil Identifikasi",
+          "Nama Keluarga Terpilih",
         ];
 
         const headers = Object.keys(erows[0] as any).map((h) =>
@@ -178,6 +179,9 @@ export default function AdminPage() {
             progres: String(get(o, "Progres")).trim(),
             hasil_identifikasi: String(
               get(o, "Hasil Identifikasi")
+            ).trim(),
+            nama_krt_terpilih: String(
+              get(o, "Nama Keluarga Terpilih")
             ).trim(),
           }))
           .filter((x: any) => x.kode_sls);

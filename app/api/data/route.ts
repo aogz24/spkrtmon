@@ -98,6 +98,7 @@ async function getAllEligible(db: ReturnType<typeof supabaseAdmin>) {
         no_urut_keluarga,
         no_urut_rt,
         nama_krt,
+        nama_krt_terpilih,
         alamat,
         progres,
         hasil_identifikasi,

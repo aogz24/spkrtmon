@@ -69,19 +69,20 @@ export async function POST(req: Request) {
     const eligible = rawEligible
       .map((r: any) => {
         const row = {
-          kab_kota: clean(r.kab_kota),
-          kecamatan: clean(r.kecamatan),
-          desa_kelurahan: clean(r.desa_kelurahan),
-          kode_sls: clean(r.kode_sls),
-          sls: clean(r.sls),
-          nks: clean(r.nks),
-          no_urut_keluarga: clean(r.no_urut_keluarga),
-          no_urut_rt: clean(r.no_urut_rt),
-          nama_krt: clean(r.nama_krt),
-          alamat: clean(r.alamat),
-          progres: clean(r.progres),
-          hasil_identifikasi: clean(r.hasil_identifikasi),
-        };
+  kab_kota: clean(r.kab_kota),
+  kecamatan: clean(r.kecamatan),
+  desa_kelurahan: clean(r.desa_kelurahan),
+  kode_sls: clean(r.kode_sls),
+  sls: clean(r.sls),
+  nks: clean(r.nks),
+  no_urut_keluarga: clean(r.no_urut_keluarga),
+  no_urut_rt: clean(r.no_urut_rt),
+  nama_krt: clean(r.nama_krt),
+  nama_krt_terpilih: clean(r.nama_krt_terpilih),
+  alamat: clean(r.alamat),
+  progres: clean(r.progres),
+  hasil_identifikasi: clean(r.hasil_identifikasi),
+};
 
         if (!row.kode_sls) return null;
 

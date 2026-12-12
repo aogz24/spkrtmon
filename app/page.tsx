@@ -361,7 +361,45 @@ const eligiblePmlRows = useMemo(() => {
   });
 }, [data.eligible]);
 
-const [eligibleLevel, setEligibleLevel] = useState<"sls" | "kecamatan" | "ppl" | "pml">("sls");
+// Daftar Eligible menampilkan satu baris untuk setiap keluarga.
+// PPL diambil dari data keluarga jika tersedia; jika tidak, hanya dipetakan otomatis
+// ketika SLS memiliki tepat satu PPL agar keluarga tidak diasumsikan milik semua PPL.
+const eligibleDetailRows = useMemo(() => data.eligible.map((row: R, index: number) => {
+  const kode = String(row.kode_sls || row.id_sls || row["Kode SLS"] || "").trim();
+  const pplDariData = String(
+    row.nama_ppl || row.ppl || row.petugas_ppl || row.nama_petugas || row["PPL"] || ""
+  ).trim();
+  const pplSls = petugasBySls[kode] || [];
+  const namaPpl = pplDariData || (
+    pplSls.length === 1
+      ? pplSls[0]
+      : pplSls.length > 1
+      ? "Belum dialokasikan (SLS multi-PPL)"
+      : "Belum dipetakan"
+  );
+  const namaKrtTerpilih =
+    row.nama_krt_terpilih ??
+    row["Nama KRT Terpilih"] ??
+    row.krt_terpilih ??
+    row.nama_krt_selected ??
+    row.selected_krt_name ??
+    "";
+
+  return {
+    ...row,
+    _row_id: row.id || row.id_eligible || `${kode}-${row.no_urut_keluarga || row["No Urut Keluarga"] || index}`,
+    kode_sls: kode,
+    nama_ppl: namaPpl,
+    nama_pml: pmlBySls[kode] || "Belum dipetakan",
+    nama_krt: row.nama_krt || row["Nama KRT"] || "",
+    hasil_identifikasi: row.hasil_identifikasi || row["Hasil Identifikasi"] || "",
+    nama_krt_terpilih: namaKrtTerpilih,
+    kecamatan: row.kecamatan || row["Kecamatan"] || "Belum dipetakan",
+    progres: row.progres || row["Progres"] || ""
+  };
+}), [data.eligible, petugasBySls]);
+
+const [eligibleLevel, setEligibleLevel] = useState<"sls" | "kecamatan" | "ppl" | "pml" | "daftar">("sls");
  
  const petugas = useMemo(() =>
   data.progress.map(r => ({
@@ -374,7 +412,8 @@ const [eligibleLevel, setEligibleLevel] = useState<"sls" | "kecamatan" | "ppl" |
  const total=sum(data.progress),totalSls=sls.length;
  let rows: R[] =
   view === "eligible"
-    ? eligibleLevel === "sls" ? eligibleSlsRows
+    ? eligibleLevel === "daftar" ? eligibleDetailRows
+      : eligibleLevel === "sls" ? eligibleSlsRows
       : eligibleLevel === "kecamatan" ? eligibleKecRows
       : eligibleLevel === "ppl" ? eligiblePplRows
       : eligiblePmlRows
@@ -413,7 +452,9 @@ const [eligibleLevel, setEligibleLevel] = useState<"sls" | "kecamatan" | "ppl" |
    const progress = String(st || "").trim().toLowerCase();
    const statusOK = !st || (
      view === "eligible"
-       ? progress === "selesai"
+       ? eligibleLevel === "daftar"
+         ? String(r.progres || "").trim().toLowerCase() === progress
+         : progress === "selesai"
          ? r.selesai > 0
          : progress === "belum"
          ? r.belum > 0
@@ -435,14 +476,18 @@ const [eligibleLevel, setEligibleLevel] = useState<"sls" | "kecamatan" | "ppl" |
 
    return searchOK && kecOK && petOK && statusOK;
  });
- const eligibleSummaryKeys = eligibleLevel === "sls"
+ const eligibleSummaryKeys = eligibleLevel === "daftar"
+  ? ["kode_sls","nama_ppl","nama_pml","nama_krt","hasil_identifikasi","nama_krt_terpilih"]
+  : eligibleLevel === "sls"
   ? ["kode_sls","sls","kecamatan","petugas","total_keluarga","selesai","belum","sedang_proses","eligible","tidak_ditemukan","berencana_pindah","hasil_lainnya"]
   : eligibleLevel === "kecamatan"
   ? ["kecamatan","jumlah_sls","jumlah_petugas","total_keluarga","selesai","belum","sedang_proses","eligible","tidak_ditemukan","berencana_pindah","hasil_lainnya"]
   : eligibleLevel === "ppl"
   ? ["nama_ppl","jumlah_sls","sls_multi_ppl","total_keluarga","selesai","belum","sedang_proses","eligible","tidak_ditemukan","berencana_pindah","hasil_lainnya"]
   : ["nama_pml","jumlah_sls","total_keluarga","selesai","belum","sedang_proses","eligible","tidak_ditemukan","berencana_pindah","hasil_lainnya"];
- const eligibleSummaryHeaders = eligibleLevel === "sls"
+ const eligibleSummaryHeaders = eligibleLevel === "daftar"
+  ? ["ID SLS","PPL","PML","Nama KRT","Hasil Identifikasi","Nama KRT Terpilih"]
+  : eligibleLevel === "sls"
   ? ["Kode SLS","Nama SLS","Kecamatan","PPL","Jumlah Keluarga","Selesai","Belum","Sedang Proses","Eligible","Tidak Ditemukan","Berencana Pindah","Hasil Lainnya"]
   : eligibleLevel === "kecamatan"
   ? ["Kecamatan","Jumlah SLS","Jumlah PPL","Jumlah Keluarga","Selesai","Belum","Sedang Proses","Eligible","Tidak Ditemukan","Berencana Pindah","Hasil Lainnya"]
@@ -472,10 +517,10 @@ const shown = sortedRows.slice(
   (page - 1) * size,
   page * size
 );
- function change(v:string){setView(v);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(v==="eligible"?(eligibleLevel==="sls"?"kode_sls":eligibleLevel==="ppl"?"nama_ppl":eligibleLevel==="pml"?"nama_pml":"kecamatan"):v==="sls"?"kode_wilayah":v==="kecamatan"?"kecamatan_code":v==="pml"?"completed_by_pengawas":"display_name");setDir(v==="pml"?"desc":"asc")}
+ function change(v:string){setView(v);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(v==="eligible"?(eligibleLevel==="daftar"?"kode_sls":eligibleLevel==="sls"?"kode_sls":eligibleLevel==="ppl"?"nama_ppl":eligibleLevel==="pml"?"nama_pml":"kecamatan"):v==="sls"?"kode_wilayah":v==="kecamatan"?"kecamatan_code":v==="pml"?"completed_by_pengawas":"display_name");setDir(v==="pml"?"desc":"asc")}
  function sortBy(key:string){setDir(sort===key?(dir==="asc"?"desc":"asc"):"asc");setSort(key);setPage(1)}
  function reset(){setQ("");setK("");setSt("");setPet("");setPage(1)}
- function exportExcel(){const exportRows=view==="eligible"?rows.map(r=>Object.fromEntries(eligibleSummaryKeys.map((key,i)=>[eligibleSummaryHeaders[i],r[key]??0]))):rows.map(r=>view==="petugas"?{"Nama Petugas":r.display_name,"Kode SLS":r.region_code,"Kecamatan":r.kecamatan_name,"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:view==="pml"?{"Nama PML":r.nama_pml,"Jumlah SLS":r.jumlah_sls,"Kode SLS":(r.kode_sls||[]).join(", "),"Nama SLS":(r.nama_sls||[]).join(", "),"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:r);const ws=XLSX.utils.json_to_sheet(exportRows,{header:headers});const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,view==="eligible"?`Eligible-${eligibleLevel}`:"Monitoring");XLSX.writeFile(wb,view==="eligible"?`monitoring-eligible-${eligibleLevel}.xlsx`:"monitoring-spkrt.xlsx")}
+ function exportExcel(){const exportRows=view==="eligible"?rows.map(r=>Object.fromEntries(eligibleSummaryKeys.map((key,i)=>[eligibleSummaryHeaders[i],r[key]??""]))):rows.map(r=>view==="petugas"?{"Nama Petugas":r.display_name,"Kode SLS":r.region_code,"Kecamatan":r.kecamatan_name,"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:view==="pml"?{"Nama PML":r.nama_pml,"Jumlah SLS":r.jumlah_sls,"Kode SLS":(r.kode_sls||[]).join(", "),"Nama SLS":(r.nama_sls||[]).join(", "),"Total":r.total,"Open":r.open,"Draft":r.draft,"Submit":r.submitted_by_pencacah,"Approve":r.completed_by_pengawas,"Reject":r.rejected_by_pengawas}:r);const ws=XLSX.utils.json_to_sheet(exportRows,{header:headers});const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,view==="eligible"?`Eligible-${eligibleLevel}`:"Monitoring");XLSX.writeFile(wb,view==="eligible"?`monitoring-eligible-${eligibleLevel}.xlsx`:"monitoring-spkrt.xlsx")}
  const options=[...new Set([...Object.values(kec),...data.eligible.map(r=>String(r.kecamatan||"")).filter(Boolean)])].sort();
  const pctApprove=pct(total.completed_by_pengawas,total.total);
  const statusBars=[{key:"open",label:"Open",color:"#f59e0b"},{key:"draft",label:"Draft",color:"#eab308"},{key:"submitted_by_pencacah",label:"Submit",color:"#3b82f6"},{key:"completed_by_pengawas",label:"Approve",color:"#22c55e"},{key:"rejected_by_pengawas",label:"Reject",color:"#ef4444"}];
@@ -531,9 +576,9 @@ const shown = sortedRows.slice(
   </section>
   <section className="workspace">
    <nav className="tabs"><button className={view==="sls"?"active":""} onClick={()=>change("sls")}>☷　Monitoring SLS</button><button className={view==="kecamatan"?"active":""} onClick={()=>change("kecamatan")}>⌖　Monitoring Kecamatan</button><button className={view==="petugas"?"active":""} onClick={()=>change("petugas")}>♟　Monitoring Petugas</button><button className={view==="pml"?"active":""} onClick={()=>change("pml")}>▥　Monitoring PML</button><button className={view==="eligible"?"active":""} onClick={()=>change("eligible")}>✓　Monitoring Eligible</button></nav>
-    {view==="eligible"&&<div style={{display:"flex",gap:8,padding:"14px 20px",borderBottom:"1px solid #e5e7eb",flexWrap:"wrap"}}>{([ ["sls","Rekap SLS"],["ppl","Rekap PPL"],["pml","Rekap PML"],["kecamatan","Rekap Kecamatan"] ] as const).map(([level,label])=><button key={level} onClick={()=>{setEligibleLevel(level);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(level==="sls"?"kode_sls":level==="ppl"?"nama_ppl":level==="pml"?"nama_pml":"kecamatan");setDir("asc")}} style={{padding:"8px 13px",borderRadius:8,border:"1px solid #cbd5e1",background:eligibleLevel===level?"#166534":"white",color:eligibleLevel===level?"white":"#334155",fontWeight:600,cursor:"pointer"}}>{label}</button>)}</div>}
+    {view==="eligible"&&<div style={{display:"flex",gap:8,padding:"14px 20px",borderBottom:"1px solid #e5e7eb",flexWrap:"wrap"}}>{([ ["sls","Rekap SLS"],["ppl","Rekap PPL"],["pml","Rekap PML"],["kecamatan","Rekap Kecamatan"],["daftar","Daftar Eligible"] ] as const).map(([level,label])=><button key={level} onClick={()=>{setEligibleLevel(level);setPage(1);setQ("");setK("");setSt("");setPet("");setSort(level==="daftar"||level==="sls"?"kode_sls":level==="ppl"?"nama_ppl":level==="pml"?"nama_pml":"kecamatan");setDir("asc")}} style={{padding:"8px 13px",borderRadius:8,border:"1px solid #cbd5e1",background:eligibleLevel===level?"#166534":"white",color:eligibleLevel===level?"white":"#334155",fontWeight:600,cursor:"pointer"}}>{label}</button>)}</div>}
     <div className="filters"><input value={q} onChange={e=>{setQ(e.target.value);setPage(1)}} placeholder={view==="eligible"?"Cari nama PPL/PML, SLS, atau kecamatan...":view==="petugas"?"Cari nama petugas atau kode SLS...":"Cari ID SLS, wilayah, atau kecamatan..."}/><select value={st} onChange={e=>{setSt(e.target.value);setPage(1)}}><option value="">Semua {view==="eligible"?"Progres":"Status"}</option>{(view==="eligible"?[...new Set(data.eligible.map(r=>String(r.progres||"")).filter(Boolean))].sort():["OPEN","DRAFT","SUBMITTED","COMPLETED","REJECTED"]).map(x=><option key={x} value={x}>{x}</option>)}</select><select value={k} onChange={e=>{setK(e.target.value);setPage(1)}}><option value="">Semua Kecamatan</option>{options.map(x=><option key={x}>{x}</option>)}</select>{view==="petugas"&&<select value={pet} onChange={e=>{setPet(e.target.value);setPage(1)}}><option value="">Semua Petugas</option>{[...new Set(petugas.map(x=>x.display_name))].sort().map(x=><option key={x}>{x}</option>)}</select>}<button className="reset" onClick={reset}>↻ Reset Filter</button></div>
-   <div className="tablebox"><div className="tabletitle"><div><h2>{view==="eligible"?`Monitoring Eligible — ${eligibleLevel.toUpperCase()}`:view==="sls"?"Detail SLS":view==="kecamatan"?"Progress Kecamatan":view==="pml"?"Progress PML":"Daftar Petugas"}</h2><p>{view==="eligible"?(eligibleLevel==="ppl"?"SLS dengan lebih dari satu PPL ditampilkan terpisah sebagai belum dialokasikan agar jumlah keluarga tidak terhitung ganda.":"Data dimuat dari database. Klik judul kolom untuk mengurutkan."):"Gunakan judul kolom untuk mengurutkan data"}</p></div><span>{fmt(rows.length)} baris data</span></div>{view==="pml"&&<div style={{padding:"18px 22px",borderBottom:"1px solid #e5e7eb"}}>
+   <div className="tablebox"><div className="tabletitle"><div><h2>{view==="eligible"?(eligibleLevel==="daftar"?"Daftar Eligible":`Monitoring Eligible — ${eligibleLevel.toUpperCase()}`):view==="sls"?"Detail SLS":view==="kecamatan"?"Progress Kecamatan":view==="pml"?"Progress PML":"Daftar Petugas"}</h2><p>{view==="eligible"?(eligibleLevel==="ppl"?"SLS dengan lebih dari satu PPL ditampilkan terpisah sebagai belum dialokasikan agar jumlah keluarga tidak terhitung ganda.":eligibleLevel==="daftar"?"Satu baris untuk setiap keluarga. PPL pada SLS multi-PPL ditandai belum dialokasikan jika identitas PPL keluarga tidak tersedia.":"Data dimuat dari database. Klik judul kolom untuk mengurutkan."):"Gunakan judul kolom untuk mengurutkan data"}</p></div><span>{fmt(rows.length)} baris data</span></div>{view==="pml"&&<div style={{padding:"18px 22px",borderBottom:"1px solid #e5e7eb"}}>
  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:14}}>
   <div><h3 style={{margin:"0 0 4px",fontSize:15}}>Komposisi Status Pekerjaan per PML</h3><p style={{margin:0,fontSize:12,color:"#64748b"}}>Diurutkan berdasarkan jumlah approve tertinggi</p></div>
   <div style={{display:"flex",gap:6}}><button type="button" onClick={()=>setPmlDisplay("chart")} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #cbd5e1",background:pmlDisplay==="chart"?"#1e293b":"white",color:pmlDisplay==="chart"?"white":"#334155",cursor:"pointer"}}>▥ Bar Chart</button><button type="button" onClick={()=>setPmlDisplay("table")} style={{padding:"8px 12px",borderRadius:8,border:"1px solid #cbd5e1",background:pmlDisplay==="table"?"#1e293b":"white",color:pmlDisplay==="table"?"white":"#334155",cursor:"pointer"}}>☷ Table</button></div>
@@ -543,7 +588,7 @@ const shown = sortedRows.slice(
  <div style={{display:"grid",gap:13}}>{pmlChartRows.map((r:any,i:number)=><div className="pml-row" key={r.nama_pml} style={{display:"grid",gridTemplateColumns:"minmax(125px,190px) 1fr 62px",alignItems:"center",gap:12}}><b style={{fontSize:12,overflowWrap:"anywhere"}}>{r.nama_pml}</b><div className="pml-track" title={statusBars.map(s=>{const n=num(r,s.key);return `${s.label}: ${fmt(n)} (${pct(n,num(r,"total"))}%)`}).join(" | ")} style={{height:24,display:"flex",overflow:"hidden",borderRadius:6,background:"#f1f5f9",cursor:"help"}}>{statusBars.map((s,j)=><div className="pml-segment" key={s.key} style={{width:`${pct(num(r,s.key),num(r,"total"))}%`,background:s.color,minWidth:0,animationDelay:`${i*45+j*35}ms`}}/>)}</div><span style={{fontSize:12,textAlign:"right",fontWeight:700}}>{fmt(num(r,"completed_by_pengawas"))} <small style={{fontWeight:400,color:"#64748b"}}>approve</small></span></div>)}</div>
  <p style={{fontSize:11,color:"#64748b",margin:"12px 0 0"}}>Arahkan kursor ke batang untuk melihat jumlah dan persentase setiap status.</p>
  </>}
- </div>}{(view!=="pml"||pmlDisplay==="table")&&<><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code||r["Kode SLS"]||i}-${i}`}>{view==="eligible"?eligibleSummaryKeys.map(key=><td key={key}>{key==="total_keluarga"?fmt(num(r,key)):key==="petugas"?r.petugas:key==="kecamatan"?r.kecamatan:key==="kode_sls"?r.kode_sls:key==="sls"?r.sls:key==="nama_ppl"?r.nama_ppl:key==="nama_pml"?r.nama_pml:fmt(num(r,key))}</td>):view==="pml"?<><td><b>{r.nama_pml}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td><span className="code">{(r.kode_sls||[]).join(", ")}</span></td><td>{(r.nama_sls||[]).join(", ")}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="petugas"?<><td><b>{r.display_name}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></>}
+ </div>}{(view!=="pml"||pmlDisplay==="table")&&<><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code||r["Kode SLS"]||i}-${i}`}>{view==="eligible"?eligibleSummaryKeys.map(key=><td key={key}>{eligibleLevel==="daftar"?(r[key]??"—"):key==="total_keluarga"?fmt(num(r,key)):key==="petugas"?r.petugas:key==="kecamatan"?r.kecamatan:key==="kode_sls"?r.kode_sls:key==="sls"?r.sls:key==="nama_ppl"?r.nama_ppl:key==="nama_pml"?r.nama_pml:fmt(num(r,key))}</td>):view==="pml"?<><td><b>{r.nama_pml}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td><span className="code">{(r.kode_sls||[]).join(", ")}</span></td><td>{(r.nama_sls||[]).join(", ")}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="petugas"?<><td><b>{r.display_name}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></>}
    </div>
   </section>
   <div className="footnote">MONITORING SPKRT · KABUPATEN KAPUAS HULU · DATA DIPERBARUI DARI SUPABASE</div>
