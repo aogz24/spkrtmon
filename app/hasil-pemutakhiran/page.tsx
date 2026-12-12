@@ -16,9 +16,11 @@ type EligibleRow = {
   kecamatan?: string;
   desa_kelurahan?: string;
   nks?: string;
+  no_urut_keluarga?: string | number;
+  no_urut_rt?: string | number;
   progres?: string;
   hasil_identifikasi?: string;
-  [key: string]: any;
+  hasil_identifikasi_display: string;
 };
 
 function mapHasilIdentifikasi(value: unknown) {
