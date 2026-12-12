@@ -490,6 +490,105 @@ const shown = sortedRows.slice(
       );
     })
   : [];
+  if (loading) {
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexDirection: "column",
+        background: "linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #ecfdf5 100%)",
+        fontFamily: "Arial, sans-serif",
+        animation: "fadeIn .5s ease"
+      }}
+    >
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: .5; }
+          50% { opacity: 1; }
+        }
+      `}</style>
+
+      <img
+        src="/logo.png"
+        alt="Logo BPS"
+        style={{
+          width: 105,
+          height: 105,
+          objectFit: "contain",
+          marginBottom: 22
+        }}
+      />
+
+      <h2
+        style={{
+          color: "#f47718",
+          fontSize: 21,
+          fontWeight: 800,
+          letterSpacing: 1.5,
+          margin: "0 0 8px"
+        }}
+      >
+        MONITORING SPKRT
+      </h2>
+
+      <p
+        style={{
+          color: "#64748b",
+          fontSize: 13,
+          margin: "0 0 30px"
+        }}
+      >
+        KABUPATEN KAPUAS HULU
+      </p>
+
+      <div
+        style={{
+          width: 36,
+          height: 36,
+          border: "4px solid #dcfce7",
+          borderTopColor: "#f47718",
+          borderRadius: "50%",
+          animation: "spin .8s linear infinite"
+        }}
+      />
+
+      <p
+        style={{
+          color: "#475569",
+          fontSize: 13,
+          marginTop: 18,
+          animation: "pulse 1.5s ease-in-out infinite"
+        }}
+      >
+        Sedang menyiapkan data monitoring...
+      </p>
+
+      <span
+        style={{
+          position: "absolute",
+          bottom: 25,
+          color: "#94a3b8",
+          fontSize: 11,
+          letterSpacing: 1
+        }}
+      >
+        BADAN PUSAT STATISTIK · KAPUAS HULU
+      </span>
+    </main>
+  );
+}
  return <main className="app" id="dashboard">
   <header className="hero"><div className="brandmark">
   <img src="/logo.png" alt="Logo" />
@@ -516,10 +615,10 @@ const shown = sortedRows.slice(
  </div>
   {pmlDisplay==="chart"&&<><div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:14}}>{statusBars.map(s=><span key={s.key} style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:12,color:"#475569"}}><i style={{width:9,height:9,borderRadius:3,background:s.color,display:"inline-block"}}/>{s.label}</span>)}</div>
  <style>{`@keyframes pmlGrow{from{transform:scaleX(0);opacity:.45}to{transform:scaleX(1);opacity:1}} .pml-segment{transform-origin:left center;animation:pmlGrow .75s cubic-bezier(.2,.75,.25,1) both} .pml-row:hover .pml-track{outline:2px solid #94a3b8;outline-offset:2px}`}</style>
- <div style={{display:"grid",gap:13}}>{pmlChartRows.map((r:any,i:number)=><div className="pml-row" key={r.nama_pml} style={{display:"grid",gridTemplateColumns:"minmax(125px,190px) 1fr 62px",alignItems:"center",gap:12}}><b style={{fontSize:12,overflowWrap:"anywhere"}}>{r.nama_pml}</b><div className="pml-track" title={statusBars.map(s=>{const n=num(r,s.key);return `${s.label}: ${fmt(n)} (${pct(n,num(r,"total"))}%)`}).join(" | ")} style={{height:24,display:"flex",overflow:"hidden",borderRadius:6,background:"#f1f5f9",cursor:"help"}}>{statusBars.map((s,j)=><div className="pml-segment" key={s.key} style={{width:`${pct(num(r,s.key),num(r,"total"))}%`,background:s.color,minWidth:0,animationDelay:`${i*45+j*35}ms`}}/>)}</div><span style={{fontSize:12,textAlign:"right",fontWeight:700}}>{fmt(num(r,"completed_by_pengawas"))} <small style={{fontWeight:400,color:"#64748b"}}>approve</small></span></div>)}</div>
+ <div style={{display:"grid",gap:13}}>{pmlChartRows.map((r:any,i:number)=><div className="pml-row" key={r.nama_pml} style={{display:"grid",gridTemplateColumns:"minmax(125px,190px) 1fr 62px",alignItems:"center",gap:12}}><b style={{fontSize:12,overflowWrap:"anywhere"}}>{r.nama_pml.toUpperCase()}</b><div className="pml-track" title={statusBars.map(s=>{const n=num(r,s.key);return `${s.label}: ${fmt(n)} (${pct(n,num(r,"total"))}%)`}).join(" | ")} style={{height:24,display:"flex",overflow:"hidden",borderRadius:6,background:"#f1f5f9",cursor:"help"}}>{statusBars.map((s,j)=><div className="pml-segment" key={s.key} style={{width:`${pct(num(r,s.key),num(r,"total"))}%`,background:s.color,minWidth:0,animationDelay:`${i*45+j*35}ms`}}/>)}</div><span style={{fontSize:12,textAlign:"right",fontWeight:700}}>{fmt(num(r,"completed_by_pengawas"))} <small style={{fontWeight:400,color:"#64748b"}}>approve</small></span></div>)}</div>
  <p style={{fontSize:11,color:"#64748b",margin:"12px 0 0"}}>Arahkan kursor ke batang untuk melihat jumlah dan persentase setiap status.</p>
  </>}
- </div>}{(view!=="pml"||pmlDisplay==="table")&&<><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code||r["Kode SLS"]||i}-${i}`}>{view==="eligible"?eligibleSummaryKeys.map(key=><td key={key}>{key==="total_keluarga"||key==="jumlah_sls"||key==="jumlah_petugas"||key==="selesai"||key==="belum"||key==="sedang_proses"||key==="eligible"||key==="tidak_eligible"||key==="sls_multi_ppl"?fmt(num(r,key)):key==="petugas"?r.petugas:key==="kecamatan"?r.kecamatan:key==="kode_sls"?r.kode_sls:key==="sls"?r.sls:key==="nama_ppl"?r.nama_ppl:key==="nama_pml"?r.nama_pml:r[key]??"—"}</td>):view==="pml"?<><td><b>{r.nama_pml}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td><span className="code">{(r.kode_sls||[]).join(", ")}</span></td><td>{(r.nama_sls||[]).join(", ")}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="petugas"?<><td><b>{r.display_name}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></>}
+ </div>}{(view!=="pml"||pmlDisplay==="table")&&<><div className="scroll"><table><thead><tr>{headers.map((h,i)=><th key={h} onClick={()=>sortBy(keys[i])}>{h} <span>{sort===keys[i]?(dir==="asc"?"↑":"↓"):"↕"}</span></th>)}</tr></thead><tbody>{loading?<tr><td colSpan={headers.length} className="empty">Memuat data...</td></tr>:shown.length===0?<tr><td colSpan={headers.length} className="empty">Tidak ada data yang cocok dengan filter.</td></tr>:shown.map((r,i)=><tr key={`${r.region_code||r.kode_wilayah||r.kecamatan_code||r["Kode SLS"]||i}-${i}`}>{view==="eligible"?eligibleSummaryKeys.map(key=><td key={key}>{key==="total_keluarga"||key==="jumlah_sls"||key==="jumlah_petugas"||key==="selesai"||key==="belum"||key==="sedang_proses"||key==="eligible"||key==="tidak_eligible"||key==="sls_multi_ppl"?fmt(num(r,key)):key==="petugas"?r.petugas:key==="kecamatan"?r.kecamatan:key==="kode_sls"?r.kode_sls:key==="sls"?r.sls:key==="nama_ppl"?r.nama_ppl.toUpperCase():key==="nama_pml"?r.nama_pml.toUpperCase():r[key]??"—"}</td>):view==="pml"?<><td><b>{r.nama_pml.toUpperCase()}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td><span className="code">{(r.kode_sls||[]).join(", ")}</span></td><td>{(r.nama_sls||[]).join(", ")}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="petugas"?<><td><b>{r.display_name.toUpperCase()}</b></td><td>{r.region_code}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"total"))}</td><td className="orangeText">{fmt(num(r,"open"))}</td><td className="amber">{fmt(num(r,"draft"))}</td><td className="blueText">{fmt(num(r,"submitted_by_pencacah"))}</td><td className="greenText">{fmt(num(r,"completed_by_pengawas"))}</td><td className="redText">{fmt(num(r,"rejected_by_pengawas"))}</td></>:view==="kecamatan"?<><td>{r.kecamatan_code}</td><td><b>{r.kecamatan_name}</b></td><td>{fmt(num(r,"jumlah_sls"))}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>:<><td><b className="code">{r.kode_wilayah}</b></td><td><b>{r.nama_sls}</b></td><td>{r.kecamatan_code||"—"}</td><td>{r.kecamatan_name}</td><td>{fmt(num(r,"petugas"))}</td><td>{fmt(num(r,"total"))}</td><td>{fmt(num(r,"open"))}</td><td>{fmt(num(r,"draft"))}</td><td>{fmt(num(r,"submitted_by_pencacah"))}</td><td>{fmt(num(r,"completed_by_pengawas"))}</td><td>{fmt(num(r,"rejected_by_pengawas"))}</td></>}</tr>)}</tbody></table></div><footer className="pager"><div><select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}><option value={10}>10 Baris</option><option value={25}>25 Baris</option><option value={50}>50 Baris</option><option value={100}>100 Baris</option></select><span>Menampilkan {rows.length?(page-1)*size+1:0}–{Math.min(page*size,rows.length)} dari {fmt(rows.length)} baris</span></div><div className="pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>‹</button><span>{page} / {pages}</span><button disabled={page===pages} onClick={()=>setPage(page+1)}>›</button></div></footer></>}
    </div>
   </section>
   <div className="footnote">MONITORING SPKRT · KABUPATEN KAPUAS HULU · DATA DIPERBARUI DARI SUPABASE</div>

@@ -282,6 +282,105 @@ export default function DaftarSampelPage() {
   const formatNumber = (value: number) =>
     Number(value || 0).toLocaleString("id-ID");
 
+  if (loading) {
+  return (
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexDirection: "column",
+        background: "linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #ecfdf5 100%)",
+        fontFamily: "Arial, sans-serif",
+        animation: "fadeIn .5s ease"
+      }}
+    >
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: .5; }
+          50% { opacity: 1; }
+        }
+      `}</style>
+
+      <img
+        src="/logo.png"
+        alt="Logo BPS"
+        style={{
+          width: 105,
+          height: 105,
+          objectFit: "contain",
+          marginBottom: 22
+        }}
+      />
+
+      <h2
+        style={{
+          color: "#f47718",
+          fontSize: 21,
+          fontWeight: 800,
+          letterSpacing: 1.5,
+          margin: "0 0 8px"
+        }}
+      >
+        MONITORING SPKRT
+      </h2>
+
+      <p
+        style={{
+          color: "#64748b",
+          fontSize: 13,
+          margin: "0 0 30px"
+        }}
+      >
+        KABUPATEN KAPUAS HULU
+      </p>
+
+      <div
+        style={{
+          width: 36,
+          height: 36,
+          border: "4px solid #dcfce7",
+          borderTopColor: "#f47718",
+          borderRadius: "50%",
+          animation: "spin .8s linear infinite"
+        }}
+      />
+
+      <p
+        style={{
+          color: "#475569",
+          fontSize: 13,
+          marginTop: 18,
+          animation: "pulse 1.5s ease-in-out infinite"
+        }}
+      >
+        Sedang menyiapkan data monitoring...
+      </p>
+
+      <span
+        style={{
+          position: "absolute",
+          bottom: 25,
+          color: "#94a3b8",
+          fontSize: 11,
+          letterSpacing: 1
+        }}
+      >
+        BADAN PUSAT STATISTIK · KAPUAS HULU
+      </span>
+    </main>
+  );
+}
   // TAMPILAN
   return (
     <main className="app">
@@ -452,8 +551,8 @@ export default function DaftarSampelPage() {
                       <td className="code">
                         {r.kode_sls || "-"}
                       </td>
-                      <td>{r.ppl || "-"}</td>
-                      <td>{r.pml || "-"}</td>
+                      <td>{r.ppl.toUpperCase() || "-"}</td>
+                      <td>{r.pml.toUpperCase() || "-"}</td>
                       <td>
                         <b>{r.nama_krt || "-"}</b>
                       </td>
