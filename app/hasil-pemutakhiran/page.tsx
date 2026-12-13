@@ -27,8 +27,8 @@ function mapHasilIdentifikasi(value: unknown) {
   const hasil = String(value || "").trim().toUpperCase();
 
   return hasil === "ELIGIBLE"
-    ? "Eligible"
-    : "Tidak Eligible";
+    ? "ELIGIBLE"
+    : "TIDAK ELIGIBLE";
 }
 
 export default function DaftarSampelPage() {
@@ -40,6 +40,8 @@ export default function DaftarSampelPage() {
   const [search, setSearch] = useState("");
   const [filterHasil, setFilterHasil] = useState("SEMUA");
   const [filterKecamatan, setFilterKecamatan] = useState("SEMUA");
+  const [filterPPL, setFilterPPL] = useState("SEMUA");
+  const [filterPML, setFilterPML] = useState("SEMUA");
 
   const [page, setPage] = useState(1);
   const [sortKey, setSortKey] = useState("kode_sls");
@@ -90,16 +92,7 @@ export default function DaftarSampelPage() {
     loadData();
   }, []);
 
-  // OPSI KECAMATAN
-  const kecamatanOptions = useMemo(
-    () =>
-      [...new Set(rows.map((r) => r.kecamatan).filter(Boolean))].sort(
-        (a, b) => String(a).localeCompare(String(b), "id")
-      ),
-    [rows]
-  );
-
-  // PEMETAAN HASIL IDENTIFIKASI PADA DATA
+  // PEMETAAN HASIL IDENTIFIKASI
   const mappedRows = useMemo(
     () =>
       rows.map((r) => ({
@@ -111,7 +104,40 @@ export default function DaftarSampelPage() {
     [rows]
   );
 
-  // FILTER
+  // OPSI KECAMATAN
+  const kecamatanOptions = useMemo(
+    () =>
+      [...new Set(
+        rows.map((r) => r.kecamatan?.trim()).filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "id")
+      ),
+    [rows]
+  );
+
+  // OPSI PPL
+  const pplOptions = useMemo(
+    () =>
+      [...new Set(
+        rows.map((r) => r.ppl?.trim()).filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "id")
+      ),
+    [rows]
+  );
+
+  // OPSI PML
+  const pmlOptions = useMemo(
+    () =>
+      [...new Set(
+        rows.map((r) => r.pml?.trim()).filter(Boolean)
+      )].sort((a, b) =>
+        String(a).localeCompare(String(b), "id")
+      ),
+    [rows]
+  );
+
+  // FILTER DATA
   const filteredRows = useMemo(() => {
     const keyword = search.toLowerCase().trim();
 
@@ -122,7 +148,15 @@ export default function DaftarSampelPage() {
 
       const cocokKecamatan =
         filterKecamatan === "SEMUA" ||
-        r.kecamatan === filterKecamatan;
+        r.kecamatan?.trim() === filterKecamatan;
+
+      const cocokPPL =
+        filterPPL === "SEMUA" ||
+        r.ppl?.trim() === filterPPL;
+
+      const cocokPML =
+        filterPML === "SEMUA" ||
+        r.pml?.trim() === filterPML;
 
       const teks = [
         r.kode_sls,
@@ -143,10 +177,19 @@ export default function DaftarSampelPage() {
       return (
         cocokHasil &&
         cocokKecamatan &&
+        cocokPPL &&
+        cocokPML &&
         (!keyword || teks.includes(keyword))
       );
     });
-  }, [mappedRows, search, filterHasil, filterKecamatan]);
+  }, [
+    mappedRows,
+    search,
+    filterHasil,
+    filterKecamatan,
+    filterPPL,
+    filterPML,
+  ]);
 
   // SORTING
   const sortedRows = useMemo(() => {
@@ -154,13 +197,13 @@ export default function DaftarSampelPage() {
       const valueA = String(
         sortKey === "hasil_identifikasi"
           ? a.hasil_identifikasi_display
-          : a[sortKey] ?? ""
+          : a[sortKey as keyof EligibleRow] ?? ""
       ).toLowerCase();
 
       const valueB = String(
         sortKey === "hasil_identifikasi"
           ? b.hasil_identifikasi_display
-          : b[sortKey] ?? ""
+          : b[sortKey as keyof EligibleRow] ?? ""
       ).toLowerCase();
 
       const comparison = valueA.localeCompare(valueB, "id", {
@@ -186,17 +229,27 @@ export default function DaftarSampelPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, filterHasil, filterKecamatan]);
+  }, [
+    search,
+    filterHasil,
+    filterKecamatan,
+    filterPPL,
+    filterPML,
+  ]);
 
   useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
   }, [page, totalPages]);
 
-  // RESET
+  // RESET FILTER
   function resetFilter() {
     setSearch("");
     setFilterHasil("SEMUA");
     setFilterKecamatan("SEMUA");
+    setFilterPPL("SEMUA");
+    setFilterPML("SEMUA");
     setPage(1);
   }
 
@@ -222,7 +275,10 @@ export default function DaftarSampelPage() {
     return (
       <th
         onClick={() => handleSort(field)}
-        style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+        style={{
+          cursor: "pointer",
+          whiteSpace: "nowrap",
+        }}
       >
         {label}{" "}
         <span>
@@ -272,6 +328,7 @@ export default function DaftarSampelPage() {
 
     a.href = url;
     a.download = "daftar-eligible.csv";
+
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -282,109 +339,112 @@ export default function DaftarSampelPage() {
   const formatNumber = (value: number) =>
     Number(value || 0).toLocaleString("id-ID");
 
+  // LOADING SCREEN
   if (loading) {
-  return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "column",
-        background: "linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #ecfdf5 100%)",
-        fontFamily: "Arial, sans-serif",
-        animation: "fadeIn .5s ease"
-      }}
-    >
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        @keyframes pulse {
-          0%, 100% { opacity: .5; }
-          50% { opacity: 1; }
-        }
-      `}</style>
-
-      <img
-        src="/logo.png"
-        alt="Logo BPS"
+    return (
+      <main
         style={{
-          width: 105,
-          height: 105,
-          objectFit: "contain",
-          marginBottom: 22
-        }}
-      />
-
-      <h2
-        style={{
-          color: "#f47718",
-          fontSize: 21,
-          fontWeight: 800,
-          letterSpacing: 1.5,
-          margin: "0 0 8px"
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexDirection: "column",
+          background:
+            "linear-gradient(135deg, #f0fdf4 0%, #ffffff 55%, #ecfdf5 100%)",
+          fontFamily: "Arial, sans-serif",
+          animation: "fadeIn .5s ease",
         }}
       >
-        MONITORING SPKRT
-      </h2>
+        <style>{`
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
 
-      <p
-        style={{
-          color: "#64748b",
-          fontSize: 13,
-          margin: "0 0 30px"
-        }}
-      >
-        KABUPATEN KAPUAS HULU
-      </p>
+          @keyframes spin {
+            to { transform: rotate(360deg); }
+          }
 
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          border: "4px solid #dcfce7",
-          borderTopColor: "#f47718",
-          borderRadius: "50%",
-          animation: "spin .8s linear infinite"
-        }}
-      />
+          @keyframes pulse {
+            0%, 100% { opacity: .5; }
+            50% { opacity: 1; }
+          }
+        `}</style>
 
-      <p
-        style={{
-          color: "#475569",
-          fontSize: 13,
-          marginTop: 18,
-          animation: "pulse 1.5s ease-in-out infinite"
-        }}
-      >
-        Sedang menyiapkan data monitoring...
-      </p>
+        <img
+          src="/logo.png"
+          alt="Logo BPS"
+          style={{
+            width: 105,
+            height: 105,
+            objectFit: "contain",
+            marginBottom: 22,
+          }}
+        />
 
-      <span
-        style={{
-          position: "absolute",
-          bottom: 25,
-          color: "#94a3b8",
-          fontSize: 11,
-          letterSpacing: 1
-        }}
-      >
-        BADAN PUSAT STATISTIK · KAPUAS HULU
-      </span>
-    </main>
-  );
-}
-  // TAMPILAN
+        <h2
+          style={{
+            color: "#f47718",
+            fontSize: 21,
+            fontWeight: 800,
+            letterSpacing: 1.5,
+            margin: "0 0 8px",
+          }}
+        >
+          MONITORING SPKRT
+        </h2>
+
+        <p
+          style={{
+            color: "#64748b",
+            fontSize: 13,
+            margin: "0 0 30px",
+          }}
+        >
+          KABUPATEN KAPUAS HULU
+        </p>
+
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            border: "4px solid #dcfce7",
+            borderTopColor: "#f47718",
+            borderRadius: "50%",
+            animation: "spin .8s linear infinite",
+          }}
+        />
+
+        <p
+          style={{
+            color: "#475569",
+            fontSize: 13,
+            marginTop: 18,
+            animation: "pulse 1.5s ease-in-out infinite",
+          }}
+        >
+          Sedang menyiapkan data monitoring...
+        </p>
+
+        <span
+          style={{
+            position: "absolute",
+            bottom: 25,
+            color: "#94a3b8",
+            fontSize: 11,
+            letterSpacing: 1,
+          }}
+        >
+          BADAN PUSAT STATISTIK · KAPUAS HULU
+        </span>
+      </main>
+    );
+  }
+
+  // TAMPILAN UTAMA
   return (
     <main className="app">
-      {/* HEADER DASHBOARD */}
+      {/* HEADER */}
       <header className="hero">
         <div className="brandmark">
           <img src="/logo.png" alt="Logo" />
@@ -410,7 +470,7 @@ export default function DaftarSampelPage() {
           <button
             onClick={exportExcel}
             className="excel"
-            disabled={loading || sortedRows.length === 0}
+            disabled={sortedRows.length === 0}
           >
             ↓ Export Excel
           </button>
@@ -469,29 +529,61 @@ export default function DaftarSampelPage() {
         <div
           className="filters"
           style={{
+            display: "grid",
             gridTemplateColumns:
-              "minmax(220px, 1.4fr) repeat(2, minmax(160px, .9fr)) auto",
+              "minmax(220px, 1.5fr) repeat(3, minmax(140px, 1fr)) auto",
+            gap: 10,
           }}
         >
           <input
             type="text"
-            placeholder="Cari nama PPL/PML, SLS, atau kecamatan..."
+            placeholder="Cari nama KRT, SLS, PPL, atau PML..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
 
           <select
+            value={filterPPL}
+            onChange={(e) => setFilterPPL(e.target.value)}
+          >
+            <option value="SEMUA">Semua PPL</option>
+            {pplOptions.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterPML}
+            onChange={(e) => setFilterPML(e.target.value)}
+          >
+            <option value="SEMUA">Semua PML</option>
+            {pmlOptions.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={filterHasil}
             onChange={(e) => setFilterHasil(e.target.value)}
           >
-            <option value="SEMUA">Semua Hasil Identifikasi</option>
+            <option value="SEMUA">
+              Semua Hasil Identifikasi
+            </option>
             <option value="Eligible">Eligible</option>
-            <option value="Tidak Eligible">Tidak Eligible</option>
+            <option value="Tidak Eligible">
+              Tidak Eligible
+            </option>
           </select>
 
           <select
             value={filterKecamatan}
-            onChange={(e) => setFilterKecamatan(e.target.value)}
+            onChange={(e) =>
+              setFilterKecamatan(e.target.value)
+            }
           >
             <option value="SEMUA">Semua Kecamatan</option>
             {kecamatanOptions.map((item) => (
@@ -528,13 +620,7 @@ export default function DaftarSampelPage() {
               </thead>
 
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="empty">
-                      Memuat data eligible...
-                    </td>
-                  </tr>
-                ) : error ? (
+                {error ? (
                   <tr>
                     <td colSpan={6} className="empty">
                       {error}
@@ -551,13 +637,51 @@ export default function DaftarSampelPage() {
                       <td className="code">
                         {r.kode_sls || "-"}
                       </td>
-                      <td>{r.ppl.toUpperCase() || "-"}</td>
-                      <td>{r.pml.toUpperCase() || "-"}</td>
+
+                      <td>
+                        {r.ppl?.toUpperCase() || "-"}
+                      </td>
+
+                      <td>
+                        {r.pml?.toUpperCase() || "-"}
+                      </td>
+
                       <td>
                         <b>{r.nama_krt || "-"}</b>
                       </td>
-                      <td>{r.hasil_identifikasi_display}</td>
-                      <td>{r.nama_krt_terpilih || "-"}</td>
+
+                      {/* WARNA HASIL IDENTIFIKASI */}
+                      <td>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            padding: "5px 11px",
+                            borderRadius: "20px",
+                            fontSize: "12px",
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                            color:
+                              r.hasil_identifikasi_display === "ELIGIBLE"
+                                ? "#166534"
+                                : "#991b1b",
+                            background:
+                              r.hasil_identifikasi_display === "ELIGIBLE"
+                                ? "#dcfce7"
+                                : "#fee2e2",
+                            border:
+                              r.hasil_identifikasi_display === "ELIGIBLE"
+                                ? "1px solid #86efac"
+                                : "1px solid #fca5a5",
+                          }}
+                        >
+                          {r.hasil_identifikasi_display}
+                        </span>
+                      </td>
+
+                      <td>
+                        {r.nama_krt_terpilih || "-"}
+                      </td>
                     </tr>
                   ))
                 ) : (
@@ -572,78 +696,77 @@ export default function DaftarSampelPage() {
           </div>
 
           {/* PAGINATION */}
-          {!loading && (
-            <div className="pager">
-              <div>
-                <span>
-                  Menampilkan{" "}
-                  {sortedRows.length === 0
-                    ? 0
-                    : (page - 1) * PAGE_SIZE + 1}
-                  {" - "}
-                  {Math.min(
-                    page * PAGE_SIZE,
-                    sortedRows.length
-                  )}
-                  {" dari "}
-                  {formatNumber(sortedRows.length)} data
-                </span>
+          <div className="pager">
+            <div>
+              <span>
+                Menampilkan{" "}
+                {sortedRows.length === 0
+                  ? 0
+                  : (page - 1) * PAGE_SIZE + 1}
+                {" - "}
+                {Math.min(
+                  page * PAGE_SIZE,
+                  sortedRows.length
+                )}
+                {" dari "}
+                {formatNumber(sortedRows.length)} data
+              </span>
 
-                <select
-                  value={PAGE_SIZE}
-                  disabled
-                  aria-label="Jumlah data per halaman"
-                >
-                  <option value={PAGE_SIZE}>
-                    {PAGE_SIZE} baris
-                  </option>
-                </select>
-              </div>
-
-              <div className="pages">
-                <button
-                  onClick={() => setPage(1)}
-                  disabled={page <= 1}
-                >
-                  «
-                </button>
-
-                <button
-                  onClick={() =>
-                    setPage((p) => Math.max(1, p - 1))
-                  }
-                  disabled={page <= 1}
-                >
-                  ‹
-                </button>
-
-                <span>
-                  {page} / {totalPages}
-                </span>
-
-                <button
-                  onClick={() =>
-                    setPage((p) =>
-                      Math.min(totalPages, p + 1)
-                    )
-                  }
-                  disabled={page >= totalPages}
-                >
-                  ›
-                </button>
-
-                <button
-                  onClick={() => setPage(totalPages)}
-                  disabled={page >= totalPages}
-                >
-                  »
-                </button>
-              </div>
+              <select
+                value={PAGE_SIZE}
+                disabled
+                aria-label="Jumlah data per halaman"
+              >
+                <option value={PAGE_SIZE}>
+                  {PAGE_SIZE} baris
+                </option>
+              </select>
             </div>
-          )}
+
+            <div className="pages">
+              <button
+                onClick={() => setPage(1)}
+                disabled={page <= 1}
+              >
+                «
+              </button>
+
+              <button
+                onClick={() =>
+                  setPage((p) => Math.max(1, p - 1))
+                }
+                disabled={page <= 1}
+              >
+                ‹
+              </button>
+
+              <span>
+                {page} / {totalPages}
+              </span>
+
+              <button
+                onClick={() =>
+                  setPage((p) =>
+                    Math.min(totalPages, p + 1)
+                  )
+                }
+                disabled={page >= totalPages}
+              >
+                ›
+              </button>
+
+              <button
+                onClick={() => setPage(totalPages)}
+                disabled={page >= totalPages}
+              >
+                »
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
+      {/* FOOTER */}
       <div className="footnote">
         MONITORING PEMUTAKHIRAN · KAPUAS HULU
       </div>
