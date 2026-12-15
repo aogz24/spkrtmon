@@ -11,7 +11,7 @@ const pmlBySls: Record<string, string> = {
   "6108230002000900": "Elsa Wahyuni",
   "6108070011000600": "Fitri L. Manurung, A.Md",
   "6108160006000100": "Epi Sukmawati",
-  "6108080016000100": "Aknija Satria, SST",
+  "6108080016000100": "Aknija Satria, Sst",
   "6108230008000400": "Ananta Amca Pratama, Sst",
   "6108090002000400": "Salan, SE, M.A.P",
   "6108170002000100": "Merdekawati",
